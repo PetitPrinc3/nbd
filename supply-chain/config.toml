@@ -22,16 +22,6 @@ url = "https://raw.githubusercontent.com/mozilla/supply-chain/main/audits.toml"
 [imports.zcash]
 url = "https://raw.githubusercontent.com/zcash/rust-ecosystem/main/supply-chain/audits.toml"
 
-[[exemptions.crossbeam-epoch]]
-version = "0.9.21"
-criteria = "safe-to-deploy"
-notes = "P5-P8: transitive dependency, vetting pending."
-
-[[exemptions.crossbeam-utils]]
-version = "0.8.23"
-criteria = "safe-to-deploy"
-notes = "P5-P8: transitive dependency, vetting pending."
-
 [[exemptions.curl-sys]]
 version = "0.4.91+curl-8.22.0"
 criteria = "safe-to-deploy"
@@ -43,11 +33,6 @@ build.rs: links the system libcurl when pkg-config (Linux) or vcpkg (Windows MSV
 C: bundled curl is byte-identical to upstream tag curl-8_22_0, commit 01346829096c61b372692f6dc43ffa778c6caccd (755 files compared, tests and docs not shipped). Bundled build: no HTTP/2, TLS through OpenSSL (Linux) or Schannel (Windows). curl 8.23.0 (2026-10-14) fixes 24 CVEs affecting 8.22.0. The High one (CVE-2026-92392, HTTP/2) is not compiled in. The 23 Low ones were triaged by title, and none matched librdkafka's use (http/https only, no redirects, own Authorization header). Update when a curl-sys release bundles curl >= 8.23.0. Tracked separately (CVE watch), not reviewed.
 """
 
-[[exemptions.evmap]]
-version = "11.0.0"
-criteria = "safe-to-deploy"
-notes = "P5-P8: transitive dependency, vetting pending."
-
 [[exemptions.futures-util]]
 version = "0.3.21"
 criteria = "safe-to-deploy"
@@ -58,90 +43,25 @@ version = "0.8.12"
 criteria = "safe-to-deploy"
 notes = "Not built for NBD's release targets (x86_64-unknown-linux-gnu, x86_64-pc-windows-msvc), only under cfg(loom), via loom."
 
-[[exemptions.getrandom]]
-version = "0.2.2"
-criteria = "safe-to-deploy"
-notes = "P5-P8: transitive dependency, vetting pending."
-
-[[exemptions.hashbag]]
-version = "0.1.13"
-criteria = "safe-to-deploy"
-notes = "P5-P8: transitive dependency, vetting pending."
-
-[[exemptions.ipnet]]
-version = "2.5.0"
-criteria = "safe-to-deploy"
-notes = "P5-P8: transitive dependency, vetting pending."
-
 [[exemptions.js-sys]]
 version = "0.3.107"
 criteria = "safe-to-deploy"
 notes = "Not built for NBD's release targets (x86_64-unknown-linux-gnu, x86_64-pc-windows-msvc), only for wasm32 targets."
-
-[[exemptions.left-right]]
-version = "0.11.8"
-criteria = "safe-to-deploy"
-notes = "P5-P8: transitive dependency, vetting pending."
 
 [[exemptions.loom]]
 version = "0.7.3"
 criteria = "safe-to-deploy"
 notes = "Not built for NBD's release targets (x86_64-unknown-linux-gnu, x86_64-pc-windows-msvc), only under cfg(loom) / cfg(crossbeam_loom)."
 
-[[exemptions.metrics-util]]
-version = "0.20.4"
-criteria = "safe-to-deploy"
-notes = "P5-P8: transitive dependency, vetting pending."
-
-[[exemptions.num_enum]]
-version = "0.7.6"
-criteria = "safe-to-deploy"
-notes = "P5-P8: transitive dependency, vetting pending."
-
-[[exemptions.num_enum_derive]]
-version = "0.7.6"
-criteria = "safe-to-deploy"
-notes = "P5-P8: transitive dependency, vetting pending."
-
-[[exemptions.once_cell]]
-version = "1.12.0"
-criteria = "safe-to-deploy"
-notes = "P5-P8: transitive dependency, vetting pending."
-
 [[exemptions.portable-atomic]]
 version = "1.15.0"
 criteria = "safe-to-deploy"
 notes = "Not built for NBD's release targets (x86_64-unknown-linux-gnu, x86_64-pc-windows-msvc), only on 32-bit targets (metrics)."
 
-[[exemptions.ppv-lite86]]
-version = "0.2.21"
-criteria = "safe-to-deploy"
-notes = "P5-P8: transitive dependency, vetting pending."
-
-[[exemptions.proc-macro-crate]]
-version = "3.5.0"
-criteria = "safe-to-deploy"
-notes = "P5-P8: transitive dependency, vetting pending."
-
-[[exemptions.quanta]]
-version = "0.12.6"
-criteria = "safe-to-deploy"
-notes = "P5-P8: transitive dependency, vetting pending."
-
 [[exemptions.r-efi]]
 version = "5.2.0"
 criteria = "safe-to-deploy"
 notes = "Not built for NBD's release targets (x86_64-unknown-linux-gnu, x86_64-pc-windows-msvc), only for UEFI targets (getrandom)."
-
-[[exemptions.rand_xoshiro]]
-version = "0.7.0"
-criteria = "safe-to-deploy"
-notes = "P5-P8: transitive dependency, vetting pending."
-
-[[exemptions.rapidhash]]
-version = "4.5.1"
-criteria = "safe-to-deploy"
-notes = "P5-P8: transitive dependency, vetting pending."
 
 [[exemptions.rdkafka-sys]]
 version = "4.10.0+2.12.1"
@@ -169,11 +89,6 @@ C: system libsasl2 (Cyrus SASL), patched by the distribution. Upstream 2.1.26 an
 version = "1.0.1"
 criteria = "safe-to-deploy"
 notes = "Not built for NBD's release targets (x86_64-unknown-linux-gnu, x86_64-pc-windows-msvc), only under cfg(loom), via loom."
-
-[[exemptions.sketches-ddsketch]]
-version = "0.3.2"
-criteria = "safe-to-deploy"
-notes = "P5-P8: transitive dependency, vetting pending."
 
 [[exemptions.wasm-bindgen]]
 version = "0.2.130"

@@ -25,17 +25,59 @@ criteria = "safe-to-deploy"
 version = "0.4.45"
 notes = "Reviewed per the safe-to-deploy criteria: every unsafe block and powerful import. No build script or proc macro. With default features off and now only (std, alloc), two unsafe sites compile: the manual Send impl on the deprecated Date<Tz> matches the auto impl (fields NaiveDate and Tz::Offset), and NaiveDate::from_yof's NonZeroI32::new_unchecked never receives 0, since every caller keeps the year flags (bits 0-2, never zero) through masks that exclude them. The clock feature adds: CStr up to the first NUL, TimeZoneName's from_utf8_unchecked after a strict [0-9A-Za-z+-] check, mem::zeroed on POD Win32 structs, a checked GetTimeZoneInformationForYear; the unchecked assume_init calls in windows.rs are test-only. Reading TZ, /etc/localtime and TZif files is clock-only and follows POSIX TZ semantics. RUSTSEC-2020-0159 fixed since 0.4.20. Date arithmetic and formatting logic not reviewed line by line; mozilla audited every delta 0.4.19 -> 0.4.42."
 
+[[audits.crossbeam-epoch]]
+who = "Claude Opus 5.5 x PetitPrinc3 <arthur.reppelin@gmail.com>"
+criteria = "safe-to-deploy"
+version = "0.9.21"
+notes = "Epoch-based reclamation: pin publishes the pinned epoch with SeqCst, bags are sealed with the global epoch and destroyed only two epochs later, Local::finalize pushes its bag then unlinks itself. Guard::defer needs Send + static; defer_unchecked and unprotected are unsafe, and an unprotected guard runs the closure at once. Deferred stores closures inline when size and alignment fit, else boxed. Atomic, Owned and Shared tag only the low alignment bits and assert alignment. Queue (Michael-Scott) reads the popped value only after its CAS wins; List unlinks marked entries by CAS and defers their destruction. Remark: Pointable for [MaybeUninit<T>] builds the slice from a reference to the header only, a provenance pattern stricter aliasing models reject; unused by NBD callers (metrics-util uses sized Atomic<Block<T>>). RUSTSEC-2026-0204 fixed in 0.9.20. build.rs only sets the sanitizer cfg."
+
+[[audits.crossbeam-utils]]
+who = "Claude Opus 5.5 x PetitPrinc3 <arthur.reppelin@gmail.com>"
+criteria = "safe-to-deploy"
+version = "0.8.23"
+notes = "AtomicCell uses a native atomic only when sizes match and the alignment is at least that of the atomic, else a striped SeqLock; Send and Sync require T: Send, load requires Copy. Known upstream caveats: the SeqLock optimistic read is a volatile racy read, and a T with padding but atomic size and alignment would read uninitialised bytes. NBD only uses AtomicCell<u64> (quanta), which takes the native path. ShardedLock stores write guards with erased lifetimes and releases them in reverse order; Send and Sync bounds are correct. Scoped threads erase the closure lifetime and the scope joins its threads before returning. Parker, Unparker, WaitGroup, OnceLock, CachePadded and Backoff reviewed. build.rs only reads TARGET and CARGO_CFG_SANITIZE to set cfgs."
+
 [[audits.duct]]
 who = "Claude Opus 5.5 x PetitPrinc3 <arthur.reppelin@gmail.com>"
 criteria = "safe-to-deploy"
 version = "0.13.7"
 notes = "Process spawning library. Two unsafe blocks turn an IntoRawFd/IntoRawHandle value into a File, taking ownership as the trait requires. Signals go through shared_child under its lock. No build script, no network, no file writes of its own. Build-dependency of sasl2-sys, only run with its vendored feature, which NBD does not enable."
 
+[[audits.evmap]]
+who = "Claude Opus 5.5 x PetitPrinc3 <arthur.reppelin@gmail.com>"
+criteria = "safe-to-deploy"
+version = "11.0.0"
+notes = "Built on left-right. Values are aliased between the two maps and dropped once, by absorb_second or drop_second after the first map gave up its alias. Needs deterministic Hash and Eq (StableHashEq, or the caller of new_assert_stable): metrics-exporter-prometheus uses String keys and (SharedString, Option<Unit>) values, which qualify. Casting Inner<.., NoDrop> to Inner<.., DoDrop> assumes both instantiations share a layout, not guaranteed by the language but true without -Zrandomize-layout. The eviction feature, with the only lifetime transmute, is off in NBD. No build script, no I/O."
+
 [[audits.futures-task]]
 who = "Claude Opus 5.5 x PetitPrinc3 <arthur.reppelin@gmail.com>"
 criteria = "safe-to-deploy"
 version = "0.3.31"
 notes = "No dependencies or build script. ArcWake (Send + Sync) RawWaker vtables are monomorphized per W and keep Arc counts balanced; WakerRef copies are ManuallyDrop and only exposed as &Waker; the noop waker has null data and a no-op vtable. FutureObj erases the lifetime but keeps it in PhantomData; pinning is guaranteed by each UnsafeFutureObj impl (Unpin for &mut F, heap for Box) and drop rebuilds the original box; Send is guarded by F: Send or the unsafe into_future_obj."
+
+[[audits.getrandom]]
+who = "Claude Opus 5.5 x PetitPrinc3 <arthur.reppelin@gmail.com>"
+criteria = "safe-to-deploy"
+version = "0.3.4"
+notes = "Linux: getrandom resolved with dlsym and probed with a zero-length call, ENOSYS or EPERM fall back to /dev/urandom, opened once after polling /dev/random, with a futex for concurrent openers. Windows: ProcessPrng from bcryptprimitives via raw-dylib. sys_fill_exact advances with bounds-checked get_mut and retries on EINTR; the buffer is assumed initialised only after a full fill. Backends of other platforms were read more quickly, for the same pattern (pointer and length of the caller buffer). build.rs runs RUSTC -vV (through RUSTC_WRAPPER if set) only for Windows targets, to pick the legacy backend on old compilers. No network."
+
+[[audits.hashbag]]
+who = "Claude Opus 5.5 x PetitPrinc3 <arthur.reppelin@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "0.1.11 -> 0.1.13"
+notes = "src/lib.rs unchanged. serde.rs gives the number of distinct entries (set_len) instead of the total count as the sequence length hint, which fixes length-prefixed formats. Optional griddle bumped to 0.6 (amortize feature, not enabled in NBD). No unsafe in the crate."
+
+[[audits.ipnet]]
+who = "Claude Opus 5.5 x PetitPrinc3 <arthur.reppelin@gmail.com>"
+criteria = "safe-to-deploy"
+version = "2.12.2"
+notes = "No unsafe, no build script, no I/O. IP network types and a string parser built on std::net address types. serde, schemars and heapless support are optional, only std is enabled in NBD."
+
+[[audits.left-right]]
+who = "Claude Opus 5.5 x PetitPrinc3 <arthur.reppelin@gmail.com>"
+criteria = "safe-to-deploy"
+version = "0.11.8"
+notes = "Epoch protocol reviewed: readers make their epoch odd, fence SeqCst, then load the pointer. The writer swaps the pointer, fences, snapshots epochs and waits until every odd epoch changed before touching the old copy. Both boxes are freed only after waiting for readers on the NULL swap in take_inner. ReadHandle is Send only when T is Sync and never Sync; ReadGuard holds a &Cell and stays on its thread. Aliased keeps the copy in MaybeUninit, hands out only &T, and drops only through DoDrop, obtained via unsafe. loom only under cfg(loom). No build script, no I/O."
 
 [[audits.metrics]]
 who = "Claude Opus 5.5 x PetitPrinc3 <arthur.reppelin@gmail.com>"
@@ -48,6 +90,30 @@ who = "Claude Opus 5.5 x PetitPrinc3 <arthur.reppelin@gmail.com>"
 criteria = "safe-to-deploy"
 version = "0.18.3"
 notes = "Reviewed for NBD's features (default features off, http-listener); push-gateway, protobuf and uds-listener paths not reviewed. build.rs only runs prost-build under the protobuf feature. One unsafe, evmap::new_assert_stable, is justified: keys and values hash and compare deterministically. HTTP listener checks the IP allowlist per connection and answers 403; label values escape newlines, quotes and backslashes. Discretion: no hyper timer is set, so there is no header read timeout and no connection limit; any peer, allowed or not, can hold connections open. Keep the endpoint on loopback or behind a firewall."
+
+[[audits.metrics-util]]
+who = "Claude Opus 5.5 x PetitPrinc3 <arthur.reppelin@gmail.com>"
+criteria = "safe-to-deploy"
+version = "0.20.4"
+notes = "AtomicBucket: write index from fetch_add bounded by BLOCK_SIZE, slots written before their bit is set in read, readers take only the contiguous prefix, unlinked blocks freed through crossbeam-epoch defer. Send and Sync come from Atomic<Block<T>> and require T: Send + Sync (RUSTSEC-2021-0113 fixed). get_unchecked on shards masked by a power-of-two count and on router targets indexed at insertion. Thread-local UnsafeCell RNG borrowed only inside the closure. No build script, no I/O."
+
+[[audits.num_enum]]
+who = "Claude Opus 5.5 x PetitPrinc3 <arthur.reppelin@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "0.7.2 -> 0.7.6"
+notes = "Only src change: impl core::error::Error for TryFromPrimitiveError, chosen by rustversion (now a normal dependency instead of a dev-dependency). rust-version raised to 1.70. No new unsafe, no build script."
+
+[[audits.num_enum_derive]]
+who = "Claude Opus 5.5 x PetitPrinc3 <arthur.reppelin@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "0.7.2 -> 0.7.6"
+notes = "Adds a crate = path attribute, parsed with syn and used in place of the crate name in generated paths, supports byte literal discriminants, and leaves catch_all variants out of the variant lists. Generated code keeps the same unsafe as 0.7.2: IntoPrimitive with catch_all reading the tag of a primitive-repr enum, and the unsafe fn of UnsafeFromPrimitive. syn now built with derive and extra-traits. No build script, no I/O added."
+
+[[audits.once_cell]]
+who = "Claude Opus 5.5 x PetitPrinc3 <arthur.reppelin@gmail.com>"
+criteria = "safe-to-deploy"
+version = "1.21.4"
+notes = "imp_std is the std::sync::Once waiter queue without poisoning: waiters live on their own stack and are signalled after next and thread are read, init runs once in the RUNNING state, the value is published with Release/Acquire. Sync requires T: Send + Sync for OnceCell and OnceBox, and F: Send for Lazy. unsync try_insert writes only after checking the slot is empty, with no user code in between. race: OnceNonZeroUsize, OnceRef and OnceBox use CAS from null or 0 and free the losing Box. imp_pl (parking_lot) and imp_cs (critical-section) were read but are not compiled in NBD. No build script, no I/O. RUSTSEC-2019-0017 fixed."
 
 [[audits.openssl-sys]]
 who = "Claude Opus 5.5 x PetitPrinc3 <arthur.reppelin@gmail.com>"
@@ -67,11 +133,41 @@ criteria = "safe-to-deploy"
 delta = "0.2.16 -> 0.2.17"
 notes = "Docs, doc-test and lint attributes only; macro bodies (generated unsafe code) unchanged."
 
+[[audits.ppv-lite86]]
+who = "Claude Opus 5.5 x PetitPrinc3 <arthur.reppelin@gmail.com>"
+criteria = "safe-to-deploy"
+version = "0.2.21"
+notes = "SIMD wrappers for rand_chacha. Machine tokens come only from the unsafe instance() or from the dispatch macros after is_x86_feature_detected, so intrinsics needing SSSE3, SSE4.1 or AVX2 run only on CPUs that have them. Storage unions hold plain integer arrays or vectors, valid for every bit pattern. unsafe_read_le and unsafe_read_be assert the input length before unaligned loads. The generic backend is used under miri or without SSE2. No build script, no I/O."
+
+[[audits.proc-macro-crate]]
+who = "Claude Opus 5.5 x PetitPrinc3 <arthur.reppelin@gmail.com>"
+criteria = "safe-to-deploy"
+version = "3.5.0"
+notes = "No unsafe, no build script. Reads the Cargo.toml in CARGO_MANIFEST_DIR and the workspace manifest with toml_edit, locates the workspace by running the cargo binary named by the CARGO environment variable (cargo locate-project), and caches the result by file timestamps. No writes, no network."
+
+[[audits.quanta]]
+who = "Claude Opus 5.5 x PetitPrinc3 <arthur.reppelin@gmail.com>"
+criteria = "safe-to-deploy"
+version = "0.12.6"
+notes = "Clock reading only. Unsafe blocks: _rdtsc (gated on x86_64 with sse2), mrs cntvct_el0 on aarch64, clock_gettime(CLOCK_MONOTONIC) into a local timespec, QueryPerformanceCounter and QueryPerformanceFrequency into zeroed LARGE_INTEGER on Windows. Calibration, upkeep thread and mock clock are safe code. No build script, no file or network access."
+
 [[audits.rand]]
 who = "Claude Opus 5.5 x PetitPrinc3 <arthur.reppelin@gmail.com>"
 criteria = "safe-to-deploy"
 delta = "0.9.4 -> 0.9.5"
 notes = "Adds UniformInt::max and validates Uniform<char> on serde deserialization (rejects ranges beyond char::MAX, which could otherwise yield invalid chars). No unsafe change."
+
+[[audits.rand_xoshiro]]
+who = "Claude Opus 5.5 x PetitPrinc3 <arthur.reppelin@gmail.com>"
+criteria = "safe-to-deploy"
+version = "0.7.0"
+notes = "forbid(unsafe_code). Xoshiro, xoroshiro and SplitMix64 PRNGs (not cryptographic) on top of rand_core. No build script, no I/O. serde optional, not enabled in NBD."
+
+[[audits.rapidhash]]
+who = "Claude Opus 5.5 x PetitPrinc3 <arthur.reppelin@gmail.com>"
+criteria = "safe-to-deploy"
+version = "4.5.1"
+notes = "Built without features in NBD: the unsafe feature is off, so every unaligned read follows a real assert on the slice length. assume() preconditions (len > 16, len > cutoff) are guaranteed by the caller branches. Global secrets: CAS 0 to 1, write, store 2 with Release, readers load with Acquire. Without std the seed mixes the address of a static, not OS randomness: fine for internal metric keys, no HashDoS resistance. No build script, no I/O."
 
 [[audits.raw-cpuid]]
 who = "Claude Opus 5.5 x PetitPrinc3 <arthur.reppelin@gmail.com>"
@@ -114,6 +210,12 @@ who = "Claude Opus 5.5 x PetitPrinc3 <arthur.reppelin@gmail.com>"
 criteria = "safe-to-deploy"
 delta = "1.4.1 -> 1.4.8"
 notes = "Replaces static mut GLOBAL_DATA with a once-initialized, never-freed AtomicPtr (Release/Acquire); saves and restores errno around handler execution (new errno dependency); HashMap/BTreeMap replaced by a Vec-backed map without unsafe, allocating only at registration; function-pointer casts go through *const (). No new unsafe."
+
+[[audits.sketches-ddsketch]]
+who = "Claude Opus 5.5 x PetitPrinc3 <arthur.reppelin@gmail.com>"
+criteria = "safe-to-deploy"
+version = "0.3.2"
+notes = "No unsafe, no build script, no I/O. DDSketch quantile sketch over f64 values with a bin store. serde support only behind use_serde, not enabled in NBD."
 
 [[audits.smallvec]]
 who = "Claude Opus 5.5 x PetitPrinc3 <arthur.reppelin@gmail.com>"
