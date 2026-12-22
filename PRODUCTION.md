@@ -43,11 +43,17 @@ A secret file must be readable by its owner only, so the service user has to own
 Description=Nothing But Data
 Wants=network-online.target
 After=network-online.target
+StartLimitIntervalSec=3600
+StartLimitBurst=10
 
 [Service]
 ExecStart=/opt/nbd/nbd --config-file /opt/nbd/config.toml
 Restart=on-failure
 RestartSec=5
+
+RestartSteps=6
+RestartMaxDelaySec=300
+RestartPreventExitStatus=78
 
 DynamicUser=true
 NoNewPrivileges=true
@@ -57,6 +63,8 @@ PrivateTmp=true
 ReadOnlyPaths=/opt/nbd
 CapabilityBoundingSet=
 LimitNOFILE=65536
+
+LimitCORE=0
 
 [Install]
 WantedBy=multi-user.target
@@ -73,9 +81,12 @@ WantedBy=multi-user.target
 
 These directives further reduce the attack surface. They haven't been tested with NBD, so validate them in staging:
 
+`LimitCORE=0` keeps credentials out of core dumps. `RestrictAddressFamilies` also applies to name resolution: a `broker` given as a hostname may need `AF_UNIX` and `AF_NETLINK`. Kerberos runs `kinit` through a shell and needs a writable ticket cache.
+
+`StartLimitIntervalSec`, `StartLimitBurst`, `RestartSteps`, `RestartMaxDelaySec`, `RestartPreventExitStatus` are set in order to limit the number of IGMP requests as to avoid spamming the network. NBD is emmitting IGMP requests on startup based on the already opened and available sockets. `RestartPreventExitStatus` states that 
+
 ```ini
 RestrictAddressFamilies=AF_INET AF_INET6
-LimitCORE=0
 MemoryDenyWriteExecute=true
 LockPersonality=true
 RestrictRealtime=true
@@ -85,8 +96,6 @@ ProtectKernelModules=true
 ProtectControlGroups=true
 SystemCallFilter=@system-service
 ```
-
-`LimitCORE=0` keeps credentials out of core dumps. `RestrictAddressFamilies` also applies to name resolution: a `broker` given as a hostname may need `AF_UNIX` and `AF_NETLINK`. Kerberos runs `kinit` through a shell and needs a writable ticket cache.
 
 ### Kernel
 

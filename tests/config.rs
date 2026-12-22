@@ -203,7 +203,7 @@ group = "230.0.0.1"
 port = 20000
 interface = "{}"
     "#,
-        test_interface().as_str(),
+        test_interface(false).name.as_str(),
     );
 
     let valid_raw_conf_example = toml::from_str::<RawConfig>(&valid_raw_toml_example);
@@ -258,7 +258,7 @@ interface = "{}"
         secrets_file.display(),
         secrets_file.display(),
         secrets_file.display(),
-        test_interface().as_str(),
+        test_interface(false).name.as_str(),
     );
 
     let conf_file = temp_dir.as_path().join("nbd_canary_test_tls_conf.txt");
@@ -342,7 +342,7 @@ port = 20000
 interface = "{}"
     "#,
         secrets_file.display(),
-        test_interface().as_str(),
+        test_interface(false).name.as_str(),
     );
 
     let conf_file = temp_dir.as_path().join("nbd_canary_test_auth_conf.txt");
@@ -433,7 +433,7 @@ port = 20000
 interface = "{}"
     "#,
         conf_file.display(),
-        test_interface().as_str(),
+        test_interface(false).name.as_str(),
     );
 
     writeln!(source_file, "{}", invalid_raw_toml_example).unwrap();
@@ -477,7 +477,7 @@ port = 20000
 interface = "{}"
     "#,
         conf_file.display(),
-        test_interface().as_str(),
+        test_interface(false).name.as_str(),
     );
 
     writeln!(source_file, "{}", invalid_raw_toml_example).unwrap();
@@ -520,7 +520,7 @@ group = "230.0.0.1"
 port = 20000
 interface = "{}"
     "#,
-        test_interface().as_str(),
+        test_interface(false).name.as_str(),
     );
 
     writeln!(source_file, "{}", invalid_raw_toml_example).unwrap();

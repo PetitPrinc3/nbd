@@ -153,7 +153,7 @@ impl Provider {
                 socket.set_multicast_all_v6(false)?;
             }
 
-            socket.bind_device(Some(self.interface.as_str().as_bytes()))?;
+            socket.bind_device(Some(self.interface.name.as_bytes()))?;
         }
 
         #[cfg(target_os = "linux")]
@@ -163,7 +163,7 @@ impl Provider {
                 maddr_v6,
                 self.port,
                 0,
-                self.interface.index(true)?,
+                self.interface.index,
             )),
         };
 
@@ -192,7 +192,7 @@ impl Provider {
     /// and [`NbdError::Network`] when the group cannot be joined.
     pub fn join(&self) -> Result<(), NbdError> {
         let socket = self.socket()?;
-        let idx = self.interface.index(matches!(self.group, IpAddr::V6(_)))?;
+        let idx = self.interface.index;
 
         match self.group {
             IpAddr::V4(maddr_v4) => {
@@ -205,8 +205,7 @@ impl Provider {
 
         info!(
             "Successfully subscribed to {} on {} !",
-            &self.group,
-            self.interface.as_str()
+            &self.group, self.interface.name
         );
 
         Ok(())

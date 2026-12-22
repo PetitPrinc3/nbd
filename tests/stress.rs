@@ -58,7 +58,7 @@ async fn stress_test() {
         topic: "test".to_string(),
         group: "239.255.0.1".parse().unwrap(),
         port: 0,
-        interface: commons::test_interface(),
+        interface: commons::test_interface(false),
     };
 
     let mut provider = Provider::from(&config_test);

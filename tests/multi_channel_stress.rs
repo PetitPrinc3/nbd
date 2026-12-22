@@ -64,7 +64,7 @@ async fn multi_channel_stress_test() {
             topic: "test".to_string(),
             group: format!("239.255.0.{i}").parse().unwrap(),
             port: 0,
-            interface: commons::test_interface(),
+            interface: commons::test_interface(false),
         };
 
         let mut provider = Provider::from(&config_test);

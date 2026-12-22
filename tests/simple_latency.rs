@@ -47,7 +47,7 @@ async fn minor_latency_test() {
         topic: "test".to_string(),
         group: "239.255.0.1".parse().unwrap(), // multicast local, portable
         port: 0,                               // laisse l'OS choisir un port libre
-        interface: commons::test_interface(),
+        interface: commons::test_interface(false),
         // adapte les champs manquants/différents à ta vraie ProviderConfig
     };
 

@@ -8,25 +8,56 @@
 //! The enabled Cargo features are listed in `BUILD_FEATURES` and appended to the package version
 //! in `BUILD_VERSION_FULL`, e.g. `0.2.0-beta [+kafka-tls]`.
 
-use chrono::{TimeZone, Utc};
 use std::env;
+use std::time::{SystemTime, UNIX_EPOCH};
+
+const MONTHS: [&str; 12] = [
+    "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+];
+
+fn formatted_date(secs: i64) -> String {
+    let days = secs.div_euclid(86_400);
+    let sod = secs.rem_euclid(86_400);
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z.rem_euclid(146_097);
+    let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day = doy - (153 * mp + 2) / 5 + 1;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = yoe + era * 400 + i64::from(month <= 2);
+    let name = usize::try_from(month - 1)
+        .ok()
+        .and_then(|m| MONTHS.get(m))
+        .copied()
+        .unwrap_or("???");
+    let (h, m, s) = (sod / 3_600, sod % 3_600 / 60, sod % 60);
+    format!("{name} {day:02} {year:04} {h:02}:{m:02}:{s:02}")
+}
 
 fn main() -> Result<(), String> {
-    let now = match env::var("SOURCE_DATE_EPOCH") {
+    let secs: i64 = match env::var("SOURCE_DATE_EPOCH") {
         Ok(val) => match val.parse::<i64>() {
-            Ok(timestamp) => match Utc.timestamp_opt(timestamp, 0).single() {
-                Some(utc) => utc,
-                None => return Err(format!("Failed to convert timestamp {timestamp}")),
-            },
+            Ok(timestamp) if timestamp > 0 => timestamp,
+            Ok(timestamp) => {
+                return Err(format!(
+                    "Failed to parse EPOCH as integer : {timestamp} <= 0."
+                ));
+            }
             Err(e) => return Err(format!("Failed to parse EPOCH as integer : {e}")),
         },
-        Err(env::VarError::NotPresent) => Utc::now(),
+        Err(env::VarError::NotPresent) => SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .ok()
+            .and_then(|d| i64::try_from(d.as_secs()).ok())
+            .ok_or("System clock is before 1970")?,
         Err(e) => return Err(format!("SOURCE_DATE_EPOCH cannot be read : {e}")),
     };
 
-    let formatted_date = now.format("%b %d %Y %H:%M:%S").to_string();
+    let date = formatted_date(secs);
 
-    println!("cargo:rustc-env=BUILD_DATE={}", formatted_date);
+    println!("cargo:rustc-env=BUILD_DATE={}", date);
 
     let arch = env::var("CARGO_CFG_TARGET_ARCH").unwrap_or_default();
 

@@ -200,7 +200,7 @@ pub struct RawProviderConfig {
     /// UDP port to bind. Required, and cannot be `0`.
     pub port: Option<u16>,
     /// Local interface to receive the group on. Required, see [`Interface`].
-    pub interface: Option<Interface>,
+    pub interface: Option<RawInterface>,
 }
 
 /// Raw `[kafka]` section from the TOML configuration.
@@ -375,7 +375,7 @@ impl ProviderConfig {
             topic: String::new(),
             group: raw_provider_config.group,
             port: 0,
-            interface: Interface(String::from("0")),
+            interface: Interface::default(),
         };
 
         let mut errors: Vec<String> = Vec::new();
@@ -408,7 +408,10 @@ impl ProviderConfig {
                             idx
                         );
 
-                        provider_config.interface = interface;
+                        provider_config.interface = Interface {
+                            name: interface.0,
+                            index,
+                        };
                     }
                 }
                 Err(e) => {
@@ -1130,7 +1133,7 @@ impl TryFrom<RawProducerConfig> for ProducerConfig {
             .allow_insecure_transport
             .unwrap_or(false)
         {
-            warn!("Insecure transport is allowed (insecure TLS).");
+            warn!("Insecure transport is allowed.");
             insecure_transport = true;
         }
 
@@ -1205,7 +1208,24 @@ impl TryFrom<RawProducerConfig> for ProducerConfig {
                 producer_config.tls = Some(tls_config);
             }
             None => {
-                debug!("The `kafka.tls` parameter is not configured.");
+                if !insecure_transport {
+                    #[cfg(not(feature = "kafka-tls"))]
+                    {
+                        error!(
+                            "The `kafka.tls` parameter is not configured and `kafka.allow_insecure_transport` is false or not defined."
+                        );
+                        errors.push(String::from("forbidden insecure transport"));
+                    }
+                    #[cfg(feature = "kafka-tls")]
+                    {
+                        error!(
+                            "This nbd version doesn't support the TLS feature and `kafka.allow_insecure_transport` is false or not defined."
+                        );
+                        errors.push(String::from("forbidden insecure transport"));
+                    }
+                } else {
+                    debug!("The `kafka.tls` parameter is not configured.");
+                }
             }
         };
 
@@ -1601,9 +1621,9 @@ impl fmt::Display for VerbosityLevels {
 /// [`index`](Interface::index). The default interface (index `0`) is refused there as well.
 #[derive(Deserialize, Clone)]
 #[serde(try_from = "String")]
-pub struct Interface(String);
+pub struct RawInterface(String);
 
-impl TryFrom<String> for Interface {
+impl TryFrom<String> for RawInterface {
     type Error = NbdError;
     fn try_from(s: String) -> Result<Self, NbdError> {
         if s.is_empty() {
@@ -1631,11 +1651,11 @@ impl TryFrom<String> for Interface {
             )));
         }
 
-        Ok(Interface(s))
+        Ok(RawInterface(s))
     }
 }
 
-impl Interface {
+impl RawInterface {
     /// The interface as written in the configuration.
     pub fn as_str(&self) -> &str {
         &self.0
@@ -1692,6 +1712,12 @@ impl Interface {
             Ok(n)
         }
     }
+}
+
+#[derive(Clone, Default)]
+pub struct Interface {
+    pub index: u32,
+    pub name: String,
 }
 
 /// Whether a Kerberos name sticks to a safe alphabet: at most 255 characters among

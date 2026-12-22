@@ -96,7 +96,7 @@ fn main() -> std::process::ExitCode {
         .try_init()
     {
         eprintln!("Failed to initialize the logs: {e}");
-        return std::process::ExitCode::FAILURE;
+        return std::process::ExitCode::from(78);
     };
 
     let runtime = match tokio::runtime::Builder::new_multi_thread()
@@ -106,12 +106,16 @@ fn main() -> std::process::ExitCode {
         Ok(runtime) => runtime,
         Err(e) => {
             tracing::error!("Failed to initialize runtime : {e}");
-            return std::process::ExitCode::FAILURE;
+            return std::process::ExitCode::from(78);
         }
     };
 
     match runtime.block_on(run(reload_handle)) {
         Ok(()) => std::process::ExitCode::SUCCESS,
+        Err(NbdError::Config(e)) => {
+            tracing::error!("{e}");
+            std::process::ExitCode::from(78)
+        }
         Err(e) => {
             tracing::error!("{e}");
             std::process::ExitCode::FAILURE

@@ -60,6 +60,18 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: read
+
+    strategy:
+      fail-fast: true
+      matrix:
+      include:
+        # What a sensitive deployment uses.
+        - { suffix: "tls", features: "kafka-tls" }
+        - { suffix: "tls-with-metrics", features: "kafka-tls,metrics-exporter" }
+        # Kept for laboratories; these binaries refuse to start without `allow_insecure_transport`.
+        - { suffix: "plaintext", features: "" }
+        - { suffix: "plaintext-with-metrics", features: "metrics-exporter" }
+
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -76,18 +88,18 @@ jobs:
       - name: Build
         env:
           TAG: ${{ github.ref_name }}
+          FEATURES: ${{ matrix.features }}
+          SUFFIX: ${{ matrix.suffix }}
         run: |
           # The build date is the date of the commit: two builds of the same tag give the same binary.
           SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
           export SOURCE_DATE_EPOCH
-          cargo build --locked --release
-          cp target/release/nbd "./nbd-${TAG}-linux-x86_64"
-          cargo build --locked --release --features metrics-exporter
-          cp target/release/nbd "./nbd-${TAG}-linux-x86_64-with-metrics"
+          cargo auditable build --locked --release --features "$FEATURES"
+          cp target/release/nbd "./nbd-${TAG}-linux-x86_64-${SUFFIX}"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: linux-binaries
+          name: linux-${{ matrix.suffix }}
           path: nbd-*
           if-no-files-found: error
 

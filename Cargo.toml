@@ -14,7 +14,7 @@ categories = ["network-programming", "command-line-utilities"]
 tokio = { version = "1", features = ["net", "rt-multi-thread", "macros", "time", "sync", "signal", "io-util"] }
 tokio-util = "0.7.19"
 socket2 = { version = "0.6.5", features = ["all"] }
-rdkafka = { version = "0.39.0", features = ["cmake-build"] }
+rdkafka = { version = "0.40", features = ["cmake-build"] }
 bytes = "1.12.1"
 serde = { version = "1.0.229", features = ["derive"] }
 toml = "1.1.4"
@@ -22,14 +22,11 @@ thiserror = "2.0.19"
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
 clap = { version = "4.6.6", features = ["derive"] }
-metrics = { version = "0.24", optional = true }
-metrics-exporter-prometheus = { version = "0.18.3", default-features = false, features = ["http-listener"], optional = true }
+metrics = { version = "0.25", optional = true }
+metrics-exporter-prometheus = { version = "0.19", default-features = false, features = ["http-listener"], optional = true }
 futures = "0.3.34"
 secrecy = { version = "0.10.3", features = ["serde"] }
 arc-swap = "1.9.3"
-
-[build-dependencies]
-chrono = { version = "0.4.45", default-features = false, features = ["now"] }
 
 [profile.release]
 overflow-checks = true

@@ -99,7 +99,7 @@ mod sinks;
 
 pub use config::{
     AuthConfig, Config, Credentials, Interface, ProducerConfig, ProviderConfig, RawConfig,
-    RawCredentials, SecretSource, SecurityMechanism, SecurityPosture, check_secrets,
+    RawCredentials, RawInterface, SecretSource, SecurityMechanism, SecurityPosture, check_secrets,
 };
 
 pub use errors::{NbdError, UnwindShield};
